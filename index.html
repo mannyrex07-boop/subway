@@ -15,7 +15,7 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            font-family: 'Courier New', 'Press Start 2P', system-ui, monospace;
+            font-family: 'Courier New', monospace;
             margin: 0;
             padding: 16px;
         }
@@ -62,6 +62,7 @@
             box-shadow: 0 5px 0 #121212;
             transition: 0.05s linear;
             touch-action: manipulation;
+            cursor: pointer;
         }
         button:active {
             transform: translateY(3px);
@@ -94,7 +95,7 @@
             <button id="jumpBtn">⬆ JUMP</button>
         </div>
         <div class="instruction">
-            👆 TAP buttons OR keyboard: ← → arrow to change lanes, SPACE to jump | Avoid RED trains | Collect GOLD coins
+            👆 TAP buttons OR keyboard: ← → arrows to change lanes, SPACE to jump | Avoid RED trains | Collect GOLD coins
         </div>
     </div>
 </div>
@@ -105,17 +106,17 @@
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
 
-        // ----- lanes (3 lanes, y fixed, x positions) -----
-        const lanes = [120, 200, 280];  // X center for each lane
-        let currentLane = 1; // 0=left, 1=middle, 2=right
+        // ----- lanes (3 lanes) -----
+        const lanes = [120, 200, 280];
+        let currentLane = 1; // 0=left,1=middle,2=right
         let isJumping = false;
-        let jumpProgress = 0; // 0 to 1, then back
-        let playerY = 480;     // base Y (near bottom)
+        let jumpProgress = 0;
+        let playerY = 480;
         let playerWidth = 32;
         let playerHeight = 38;
-
-        // ----- game objects -----
-        let obstacles = [];   // trains / red blocks
+        
+        // game objects
+        let obstacles = [];
         let coins = [];
         let score = 0;
         let coinsCollected = 0;
@@ -123,14 +124,12 @@
         document.getElementById('bestValue').innerText = bestScore;
         let gameRunning = true;
         let frame = 0;
-        let speed = 5;      // obstacle speed
+        let speed = 5;
 
-        // ----- helper functions -----
         function getPlayerX() {
             return lanes[currentLane] - playerWidth/2;
         }
 
-        // spawn obstacle (train)
         function spawnObstacle() {
             let laneIdx = Math.floor(Math.random() * 3);
             obstacles.push({
@@ -138,12 +137,10 @@
                 y: -60,
                 width: 50,
                 height: 60,
-                lane: laneIdx,
-                type: 'train'
+                lane: laneIdx
             });
         }
 
-        // spawn coin
         function spawnCoin() {
             let laneIdx = Math.floor(Math.random() * 3);
             coins.push({
@@ -155,7 +152,6 @@
             });
         }
 
-        // collision: AABB
         function rectCollide(r1, r2) {
             return !(r2.x > r1.x + r1.w ||
                 r2.x + r2.w < r1.x ||
@@ -163,11 +159,10 @@
                 r2.y + r2.h < r1.y);
         }
 
-        // update game logic
         function updateGame() {
             if (!gameRunning) return;
 
-            // 1. jump logic
+            // jump
             if (isJumping) {
                 jumpProgress += 0.15;
                 if (jumpProgress >= 1) {
@@ -175,14 +170,11 @@
                     jumpProgress = 0;
                 }
             }
-            // vertical offset (sine jump)
             let jumpOffset = 0;
             if (isJumping) {
                 let t = jumpProgress;
                 jumpOffset = -Math.sin(t * Math.PI) * 42;
             }
-
-            // player collision rect (with jump offset)
             let playerRect = {
                 x: getPlayerX(),
                 y: playerY + jumpOffset,
@@ -190,12 +182,12 @@
                 h: playerHeight
             };
 
-            // 2. spawn objects every N frames
-            if (frame % 50 === 0) spawnObstacle();
+            // spawning
+            if (frame % 45 === 0) spawnObstacle();
             if (frame % 28 === 0) spawnCoin();
             frame++;
 
-            // 3. move obstacles & collision
+            // move obstacles & collision
             for (let i=0; i<obstacles.length; i++) {
                 let obs = obstacles[i];
                 obs.y += speed;
@@ -203,11 +195,11 @@
                 if (rectCollide(playerRect, obsRect)) {
                     gameRunning = false;
                     if (score > bestScore) {
-                        bestScore = score;
+                        bestScore = Math.floor(score);
                         localStorage.setItem('subwayBest', bestScore);
                         document.getElementById('bestValue').innerText = bestScore;
                     }
-                    alert(`Game Over! Score: ${score} | Coins: ${coinsCollected}`);
+                    alert(`Game Over! Score: ${Math.floor(score)} | Coins: ${coinsCollected}`);
                     resetGame();
                     return;
                 }
@@ -217,7 +209,7 @@
                 }
             }
 
-            // 4. move coins & collection
+            // move coins & collection
             for (let i=0; i<coins.length; i++) {
                 let c = coins[i];
                 c.y += speed;
@@ -235,21 +227,18 @@
                 }
             }
 
-            // increase difficulty: speed up slowly
+            // difficulty
             if (frame % 180 === 0 && speed < 12) speed += 0.3;
-
-            // scoring by survival
             score += 0.2;
             document.getElementById('scoreValue').innerText = Math.floor(score);
         }
 
-        // ----- DRAW everything (subway theme) -----
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             // background tunnel
             ctx.fillStyle = '#1e2a2f';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            // draw rails
+            // rails
             for (let i=0; i<lanes.length; i++) {
                 ctx.beginPath();
                 ctx.moveTo(lanes[i] + 10, 0);
@@ -261,23 +250,19 @@
                 ctx.moveTo(lanes[i] - 10, 0);
                 ctx.lineTo(lanes[i] - 10, canvas.height);
                 ctx.stroke();
-                // sleepers
                 for (let y=0; y<canvas.height; y+=40) {
                     ctx.fillStyle = '#8b5a2b';
                     ctx.fillRect(lanes[i]-18, y, 36, 8);
                 }
             }
-
-            // draw moving ground lines
+            // ground lines
             ctx.fillStyle = '#aa8e54';
             for (let i=0; i<20; i++) {
                 ctx.fillRect(0, (i*40 + frame*2) % canvas.height, canvas.width, 4);
             }
-
-            // draw obstacles (trains)
+            // obstacles (trains)
             for (let obs of obstacles) {
                 ctx.fillStyle = '#c22d4b';
-                ctx.shadowBlur = 8;
                 ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
                 ctx.fillStyle = '#ffdd99';
                 ctx.fillRect(obs.x+8, obs.y+10, 10, 15);
@@ -285,8 +270,7 @@
                 ctx.fillStyle = '#000';
                 ctx.fillRect(obs.x+5, obs.y+30, obs.width-10, 8);
             }
-
-            // draw coins (gold stars)
+            // coins
             for (let c of coins) {
                 ctx.fillStyle = '#f5cb5c';
                 ctx.beginPath();
@@ -296,8 +280,7 @@
                 ctx.font = "18px monospace";
                 ctx.fillText("★", c.x+8, c.y+22);
             }
-
-            // draw player (runner)
+            // player
             let jumpOffset = 0;
             if (isJumping) {
                 let t = jumpProgress;
@@ -306,7 +289,6 @@
             let playerX = getPlayerX();
             let playerYdraw = playerY + jumpOffset;
             ctx.fillStyle = '#2e9cff';
-            ctx.shadowBlur = 0;
             ctx.fillRect(playerX, playerYdraw, playerWidth, playerHeight);
             ctx.fillStyle = '#ffcc22';
             ctx.fillRect(playerX+4, playerYdraw-8, 24, 10);
@@ -316,24 +298,19 @@
             ctx.fillStyle = 'white';
             ctx.fillRect(playerX+8, playerYdraw+8, 6, 8);
             ctx.fillRect(playerX+18, playerYdraw+8, 6, 8);
-            
-            // display speed warning
             ctx.font = "bold 14px monospace";
             ctx.fillStyle = "#f4a261";
             ctx.fillText("⚡ SPEED: " + speed.toFixed(1), 10, 40);
             ctx.fillStyle = "white";
             ctx.fillText("SUBWAY RUNNER", canvas.width-130, 40);
-            ctx.shadowBlur = 0;
         }
 
-        // ----- GAME LOOP -----
         function gameLoop() {
             if (gameRunning) updateGame();
             draw();
             requestAnimationFrame(gameLoop);
         }
 
-        // ----- reset game -----
         function resetGame() {
             gameRunning = true;
             obstacles = [];
@@ -350,12 +327,13 @@
             document.getElementById('bestValue').innerText = bestScore;
         }
 
-        // ----- controls: lane change & jump (no double jump) -----
+        // ----- FIXED: button controls with both touch and mouse -----
         function changeLane(direction) {
             if (!gameRunning) return;
             let newLane = currentLane + direction;
             if (newLane >= 0 && newLane <= 2) currentLane = newLane;
         }
+
         function doJump() {
             if (!gameRunning) return;
             if (!isJumping) {
@@ -364,14 +342,21 @@
             }
         }
 
-        // ----- bind buttons & keyboard -----
-        document.getElementById('leftBtn').addEventListener('click', () => changeLane(-1));
-        document.getElementById('rightBtn').addEventListener('click', () => changeLane(1));
-        document.getElementById('jumpBtn').addEventListener('click', () => doJump());
-        // touch also prevent default
-        document.querySelectorAll('button').forEach(btn => {
-            btn.addEventListener('touchstart', (e) => { e.preventDefault(); });
-        });
+        // attach events with proper handling
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const jumpBtn = document.getElementById('jumpBtn');
+
+        leftBtn.addEventListener('click', (e) => { e.preventDefault(); changeLane(-1); });
+        leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); changeLane(-1); });
+        
+        rightBtn.addEventListener('click', (e) => { e.preventDefault(); changeLane(1); });
+        rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); changeLane(1); });
+        
+        jumpBtn.addEventListener('click', (e) => { e.preventDefault(); doJump(); });
+        jumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); doJump(); });
+
+        // keyboard
         window.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowLeft') changeLane(-1);
             if (e.key === 'ArrowRight') changeLane(1);
